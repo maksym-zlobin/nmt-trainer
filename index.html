@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Тренажер НМТ з фізики</title>
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+
+  <!-- KaTeX CSS & JS (CDN) -->
+  <link
+    rel="stylesheet"
+    href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"
+    crossorigin="anonymous"
+  />
+  <script
+    defer
+    src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"
+    crossorigin="anonymous"
+  ></script>
+  <script
+    defer
+    src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    crossorigin="anonymous"
+  ></script>
+
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Start Screen (Topic & NMT Selection + History) -->
+    <section id="start-screen" class="screen start-screen">
+      <header class="start-header">
+        <div class="start-header-top">
+          <div class="brand-badge">НМТ • Фізика</div>
+          <button id="start-theme-btn" type="button" class="btn btn-ghost btn-sm" title="Змінити тему оформлення">
+            🌙 Темна тема
+          </button>
+        </div>
+        <h1 class="start-title">Тренажер НМТ з фізики</h1>
+        <p class="start-subtitle">
+          Реальні завдання ЗНО та НМТ з порталу zno.osvita.ua: повноцінні пробні тести за шкалою 100–200 та тематичні тренування.
+        </p>
+      </header>
+
+      <div id="topics-status" class="status-banner" hidden></div>
+
+      <section class="catalog-section" aria-labelledby="nmt-section-title">
+        <div class="section-heading">
+          <h2 id="nmt-section-title" class="section-title">Пробні НМТ (шкала 100–200)</h2>
+          <span class="section-hint">Оцінювання за офіційною таблицею НМТ з порогом складання</span>
+        </div>
+        <div id="nmt-grid" class="topics-grid" aria-live="polite"></div>
+      </section>
+
+      <section class="catalog-section" aria-labelledby="topics-section-title">
+        <div class="section-heading">
+          <h2 id="topics-section-title" class="section-title">Тренування за темами</h2>
+          <span class="section-hint">Тестовий бал та відсоток виконання без шкали 100–200</span>
+        </div>
+        <div id="topics-grid" class="topics-grid" aria-live="polite"></div>
+      </section>
+
+      <section id="history-section" class="history-section" aria-labelledby="history-section-title" hidden>
+        <div class="section-heading">
+          <div>
+            <h2 id="history-section-title" class="section-title">Історія спроб</h2>
+            <div id="nmt-stats-bar" class="nmt-stats-bar"></div>
+          </div>
+          <button id="clear-history-btn" type="button" class="btn btn-ghost btn-sm">
+            Очистити історію
+          </button>
+        </div>
+        <div class="history-table-wrap">
+          <table class="history-table">
+            <thead>
+              <tr>
+                <th>Дата</th>
+                <th>Тест</th>
+                <th>Тип</th>
+                <th>Бали</th>
+                <th>Відсоток</th>
+                <th>Бал НМТ</th>
+                <th>Час</th>
+              </tr>
+            </thead>
+            <tbody id="history-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+    </section>
+
+    <!-- Exam Screen -->
+    <section id="exam-screen" class="screen exam-screen" hidden>
+      <header class="exam-topbar">
+        <div class="topbar-left">
+          <button id="back-to-topics-btn" type="button" class="btn btn-ghost btn-sm" title="Повернутися до вибору тесту">
+            ← Вийти
+          </button>
+          <h2 id="exam-topic-title" class="exam-topic-title"></h2>
+        </div>
+
+        <div class="topbar-right">
+          <div id="progress-counter" class="progress-counter">Відповіли: 0 із 0</div>
+          <div id="timer-slot" class="topbar-slot" aria-label="Таймер">
+            <span id="timer-display" class="timer-pill">20:00</span>
+          </div>
+          <div id="theme-slot" class="topbar-slot" aria-label="Перемикач теми">
+            <button id="exam-theme-btn" type="button" class="btn btn-ghost btn-sm" title="Змінити тему оформлення">
+              🌙
+            </button>
+          </div>
+          <button id="reference-btn" type="button" class="btn btn-ghost btn-sm" title="Довідкові матеріали">
+            Довідкові матеріали
+          </button>
+          <button id="finish-exam-btn" type="button" class="btn btn-primary btn-sm">
+            Завершити тест
+          </button>
+        </div>
+      </header>
+
+      <div class="exam-layout">
+        <aside class="nav-panel" aria-label="Навігація по завданнях">
+          <div class="nav-panel-header">
+            <span class="nav-panel-title">Завдання</span>
+            <span class="nav-legend">
+              <span class="legend-item"><span class="legend-dot current"></span>Поточне</span>
+              <span class="legend-item"><span class="legend-dot answered"></span>Є відповідь</span>
+              <span class="legend-item"><span class="legend-dot flagged"></span>Позначено</span>
+            </span>
+          </div>
+          <div id="question-nav-grid" class="question-nav-grid"></div>
+        </aside>
+
+        <main class="question-stage">
+          <article id="question-card" class="question-card">
+            <div class="question-meta">
+              <div class="question-meta-left">
+                <span id="question-number-badge" class="question-number-badge">Завдання 1</span>
+                <button id="flag-question-btn" type="button" class="btn btn-ghost btn-sm flag-btn">
+                  ⚑ Позначити
+                </button>
+              </div>
+              <span id="question-source-badge" class="source-badge"></span>
+            </div>
+
+            <div id="question-text" class="question-text"></div>
+
+            <div id="question-image-wrap" class="question-image-wrap" hidden>
+              <img id="question-image" class="question-image" src="" alt="Рисунок до завдання" loading="lazy" />
+            </div>
+
+            <div id="options-list" class="options-list" role="radiogroup" aria-label="Варіанти відповіді"></div>
+          </article>
+
+          <footer class="exam-controls">
+            <button id="prev-btn" type="button" class="btn btn-secondary">
+              ← Попереднє
+            </button>
+            <div class="keyboard-hint">
+              Клавіші: <kbd>1</kbd>–<kbd>4</kbd> вибір відповіді, <kbd>←</kbd> <kbd>→</kbd> навігація
+            </div>
+            <button id="next-btn" type="button" class="btn btn-primary">
+              Наступне →
+            </button>
+          </footer>
+        </main>
+      </div>
+    </section>
+
+    <!-- Results Screen -->
+    <section id="results-screen" class="screen results-screen" hidden>
+      <div class="results-container">
+        <header class="results-header">
+          <div>
+            <span id="results-type-badge" class="brand-badge">Результат</span>
+            <h1 id="results-title" class="results-title"></h1>
+          </div>
+          <div class="results-header-actions">
+            <button id="results-retry-btn" type="button" class="btn btn-secondary">
+              Пройти ще раз
+            </button>
+            <button id="results-home-btn" type="button" class="btn btn-primary">
+              На головну
+            </button>
+          </div>
+        </header>
+
+        <div id="results-summary-grid" class="results-summary-grid"></div>
+
+        <section class="review-section">
+          <div class="review-header">
+            <h2 class="section-title">Розбір помилок</h2>
+            <div class="review-filters">
+              <button id="filter-mistakes-btn" type="button" class="btn btn-sm btn-primary">
+                Лише помилки
+              </button>
+              <button id="filter-all-btn" type="button" class="btn btn-sm btn-secondary">
+                Усі завдання
+              </button>
+            </div>
+          </div>
+          <div id="review-list" class="review-list"></div>
+        </section>
+      </div>
+    </section>
+
+    <!-- Reference Materials Modal -->
+    <div id="reference-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="reference-modal-title">
+      <div class="modal-dialog">
+        <header class="modal-header">
+          <h2 id="reference-modal-title" class="modal-title">Довідкові матеріали</h2>
+          <button id="reference-close-btn" type="button" class="btn btn-ghost btn-sm" aria-label="Закрити">✕</button>
+        </header>
+        <div class="modal-body">
+          <section class="ref-section">
+            <h3 class="ref-section-title">Фізичні сталі</h3>
+            <table class="ref-table">
+              <tbody>
+                <tr><td>Прискорення вільного падіння</td><td>$g = 9{,}8\ \text{м/с}^2$</td></tr>
+                <tr><td>Швидкість світла у вакуумі</td><td>$c = 3\cdot 10^8\ \text{м/с}$</td></tr>
+                <tr><td>Гравітаційна стала</td><td>$G = 6{,}67\cdot 10^{-11}\ \text{Н}\cdot\text{м}^2/\text{кг}^2$</td></tr>
+                <tr><td>Стала Кулона</td><td>$k = 9\cdot 10^9\ \text{Н}\cdot\text{м}^2/\text{Кл}^2$</td></tr>
+                <tr><td>Елементарний електричний заряд</td><td>$e = 1{,}6\cdot 10^{-19}\ \text{Кл}$</td></tr>
+                <tr><td>Стала Авогадро</td><td>$N_A = 6{,}02\cdot 10^{23}\ \text{моль}^{-1}$</td></tr>
+                <tr><td>Універсальна газова стала</td><td>$R = 8{,}31\ \text{Дж}/(\text{моль}\cdot\text{К})$</td></tr>
+                <tr><td>Стала Планка</td><td>$h = 6{,}63\cdot 10^{-34}\ \text{Дж}\cdot\text{с}$</td></tr>
+              </tbody>
+            </table>
+          </section>
+          <section class="ref-section">
+            <h3 class="ref-section-title">Префікси СІ</h3>
+            <table class="ref-table">
+              <tbody>
+                <tr><td>піко (п)</td><td>$10^{-12}$</td></tr>
+                <tr><td>нано (н)</td><td>$10^{-9}$</td></tr>
+                <tr><td>мікро (мк)</td><td>$10^{-6}$</td></tr>
+                <tr><td>мілі (м)</td><td>$10^{-3}$</td></tr>
+                <tr><td>кіло (к)</td><td>$10^{3}$</td></tr>
+                <tr><td>мега (М)</td><td>$10^{6}$</td></tr>
+                <tr><td>гіга (Г)</td><td>$10^{9}$</td></tr>
+              </tbody>
+            </table>
+          </section>
+        </div>
+      </div>
+    </div>
+
+    <!-- Image Lightbox -->
+    <div id="image-lightbox" class="image-lightbox" hidden role="dialog" aria-modal="true" aria-label="Збільшений рисунок">
+      <img id="image-lightbox-img" class="image-lightbox-img" src="" alt="" />
+    </div>
+  </div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

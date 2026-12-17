@@ -1,0 +1,7 @@
+services:
+  nmt-trainer:
+    build: .
+    container_name: nmt-trainer
+    ports:
+      - "8081:80"
+    restart: unless-stopped
